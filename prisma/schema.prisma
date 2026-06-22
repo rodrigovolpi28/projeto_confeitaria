@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./database.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String   
+  role      String   @default("GERENTE") 
+  createdAt DateTime @default(now())
+}
+
+model Ingredient {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  category     String   
+  unit         String   
+  costPerUnit  Float    
+  lossFactor   Float    @default(0) 
+  supplier     String?
+  notes        String?
+  updatedAt    DateTime @updatedAt
+  history      CostHistory[]
+  recipeItems  RecipeItem[]
+}
+
+model Recipe {
+  id              String   @id @default(uuid())
+  name            String
+  category        String   
+  description     String?
+  yield           Float    
+  yieldUnit       String   
+  isSubproduct    Boolean  @default(false) 
+  laborType       String   @default("HORA") 
+  laborValue      Float    @default(0) 
+  laborTime       Float?   
+  extraCosts      Float    @default(0) 
+  salesTaxPercent Float    @default(0) 
+  markupPercent   Float    @default(0) 
+  updatedAt       DateTime @updatedAt
+  ingredients     RecipeItem[]      @relation("RecipeToItems")
+  usedIn          RecipeItem[]      @relation("SubproductToItems") 
+}
+
+model RecipeItem {
+  id             String   @id @default(uuid())
+  quantity       Float    
+  ingredientId   String?
+  ingredient     Ingredient? @relation(fields: [ingredientId], references: [id])
+  subproductId   String?
+  subproduct     Recipe?     @relation("SubproductToItems", fields: [subproductId], references: [id])
+  recipeId       String
+  recipe         Recipe      @relation("RecipeToItems", fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model CostHistory {
+  id           String   @id @default(uuid())
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  oldCost      Float
+  newCost      Float
+  changedAt    DateTime @default(now())
+}
